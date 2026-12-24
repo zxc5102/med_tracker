@@ -8,9 +8,10 @@
   "provider": "github",
   "codemagic": {},
   "bitrise": {},
-  "ios": {
+   "ios": {
     "path": "ios",
-    "bundleId": "com.example.medTracker"
+    "bundleId": "com.example.medTracker",
+    "configuration": "Release"
   },
   "flutter": {
     "version": "3.50.4",
