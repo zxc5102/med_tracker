@@ -1,0 +1,22 @@
+{
+  "project": "med_tracker",
+  "platform": "ios",
+  "github": {
+    "owner": "zxc5102",
+    "repo": "med_tracker"
+  },
+  "provider": "github",
+  "codemagic": {},
+  "bitrise": {},
+  "ios": {
+    "path": "ios",
+    "bundleId": "com.example.medTracker"
+  },
+  "flutter": {
+    "version": "3.50.4",
+    "watch": {}
+  },
+  "reactNative": {},
+  "kmp": {},
+  "mobai": {}
+}
