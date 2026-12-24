@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'screens/today_screen.dart';
 import 'screens/meds_screen.dart';
+import 'screens/stats_screen.dart';
 
 void main() => runApp(const MedApp());
 
@@ -10,7 +12,24 @@ class MedApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Трекер лекарств',
-      theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
+      debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      supportedLocales: const [Locale('ru'), Locale('en')],
+      locale: const Locale('ru'),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorSchemeSeed: Colors.teal,
+        scaffoldBackgroundColor: const Color(0xFFF7F9F8),
+        appBarTheme: const AppBarTheme(
+          centerTitle: false,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+        ),
+      ),
       home: const Root(),
     );
   }
@@ -24,7 +43,7 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> {
   int _idx = 0;
-  final _pages = const [TodayScreen(), MedsScreen()];
+  final _pages = const [TodayScreen(), MedsScreen(), StatsScreen()];
 
   @override
   Widget build(BuildContext context) {
@@ -35,7 +54,10 @@ class _RootState extends State<Root> {
         onDestinationSelected: (i) => setState(() => _idx = i),
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today), label: 'Сегодня'),
-          NavigationDestination(icon: Icon(Icons.medication), label: 'Лекарства'),
+          NavigationDestination(
+              icon: Icon(Icons.medication), label: 'Лекарства'),
+          NavigationDestination(
+              icon: Icon(Icons.bar_chart), label: 'Статистика'),
         ],
       ),
     );

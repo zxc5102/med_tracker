@@ -14,24 +14,38 @@ class DB {
 
   Future<Database> _open() async {
     final path = join(await getDatabasesPath(), 'meds.db');
-    return openDatabase(path, version: 1, onCreate: (d, v) async {
-      await d.execute('''
-        CREATE TABLE medications(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          name TEXT NOT NULL,
-          dosage TEXT NOT NULL,
-          time TEXT NOT NULL
-        )
-      ''');
-      await d.execute('''
-        CREATE TABLE intakes(
-          id INTEGER PRIMARY KEY AUTOINCREMENT,
-          medId INTEGER NOT NULL,
-          date TEXT NOT NULL,
-          status TEXT NOT NULL
-        )
-      ''');
-    });
+    return openDatabase(
+      path,
+      version: 2,
+      onCreate: (d, v) async {
+        await d.execute('''
+          CREATE TABLE medications(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            dosage TEXT NOT NULL,
+            form TEXT NOT NULL,
+            time TEXT NOT NULL,
+            note TEXT NOT NULL
+          )
+        ''');
+        await d.execute('''
+          CREATE TABLE intakes(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            medId INTEGER NOT NULL,
+            date TEXT NOT NULL,
+            status TEXT NOT NULL
+          )
+        ''');
+      },
+      onUpgrade: (d, oldV, newV) async {
+        if (oldV < 2) {
+          await d.execute(
+              "ALTER TABLE medications ADD COLUMN form TEXT NOT NULL DEFAULT 'Таблетки'");
+          await d.execute(
+              "ALTER TABLE medications ADD COLUMN note TEXT NOT NULL DEFAULT ''");
+        }
+      },
+    );
   }
 
   Future<int> addMed(Medication m) async {
@@ -58,13 +72,14 @@ class DB {
       final exists = await d.query('intakes',
           where: 'medId=? AND date=?', whereArgs: [m.id, date]);
       if (exists.isEmpty) {
-        await d.insert('intakes',
+        await d.insert(
+            'intakes',
             Intake(medId: m.id!, date: date, status: 'pending').toMap()
               ..remove('id'));
       }
     }
     return d.rawQuery('''
-      SELECT i.id, i.status, m.name, m.dosage, m.time
+      SELECT i.id, i.status, m.name, m.dosage, m.form, m.time, m.note
       FROM intakes i JOIN medications m ON m.id = i.medId
       WHERE i.date = ? ORDER BY m.time
     ''', [date]);
@@ -74,5 +89,27 @@ class DB {
     final d = await db;
     await d.update('intakes', {'status': status},
         where: 'id=?', whereArgs: [intakeId]);
+  }
+
+  /// Статистика за всё время
+  Future<Map<String, int>> getStats() async {
+    final d = await db;
+    final rows = await d.rawQuery('''
+      SELECT status, COUNT(*) as cnt FROM intakes GROUP BY status
+    ''');
+    int taken = 0, missed = 0, pending = 0;
+    for (final r in rows) {
+      final s = r['status'] as String;
+      final c = r['cnt'] as int;
+      if (s == 'taken') taken += c;
+      if (s == 'missed') missed += c;
+      if (s == 'pending') pending += c;
+    }
+    return {
+      'taken': taken,
+      'missed': missed,
+      'pending': pending,
+      'total': taken + missed + pending,
+    };
   }
 }

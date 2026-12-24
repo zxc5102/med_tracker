@@ -11,49 +11,155 @@ class MedsScreen extends StatefulWidget {
 
 class _MedsScreenState extends State<MedsScreen> {
   List<Medication> _meds = [];
+  List<Medication> _filtered = [];
+  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     _load();
+    _searchCtrl.addListener(_filter);
   }
 
   Future<void> _load() async {
     final meds = await DB.instance.getMeds();
-    setState(() => _meds = meds);
+    setState(() {
+      _meds = meds;
+      _filter();
+    });
+  }
+
+  void _filter() {
+    final q = _searchCtrl.text.trim().toLowerCase();
+    setState(() {
+      _filtered = q.isEmpty
+          ? _meds
+          : _meds.where((m) => m.name.toLowerCase().contains(q)).toList();
+    });
+  }
+
+  Future<void> _confirmDelete(Medication m) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Удалить лекарство?'),
+        content: Text('«${m.name}» будет удалено из списка и истории.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: const Text('Отмена')),
+          FilledButton(
+              onPressed: () => Navigator.pop(context, true),
+              child: const Text('Удалить')),
+        ],
+      ),
+    );
+    if (ok == true) {
+      await DB.instance.deleteMed(m.id!);
+      _load();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Мои лекарства')),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
           await Navigator.push(context,
               MaterialPageRoute(builder: (_) => const AddMedScreen()));
           _load();
         },
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Добавить'),
       ),
-      body: _meds.isEmpty
-          ? const Center(child: Text('Добавьте лекарство'))
-          : ListView.builder(
-              itemCount: _meds.length,
-              itemBuilder: (_, i) {
-                final m = _meds[i];
-                return ListTile(
-                  title: Text(m.name),
-                  subtitle: Text('${m.dosage} · ${m.time}'),
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete_outline),
-                    onPressed: () async {
-                      await DB.instance.deleteMed(m.id!);
-                      _load();
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: TextField(
+              controller: _searchCtrl,
+              decoration: InputDecoration(
+                hintText: 'Поиск по названию...',
+                prefixIcon: const Icon(Icons.search),
+                filled: true,
+                fillColor: theme.colorScheme.surfaceContainerHighest,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          Expanded(
+            child: _filtered.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(Icons.inventory_2_outlined,
+                            size: 90, color: Colors.grey.shade300),
+                        const SizedBox(height: 16),
+                        Text(
+                          _meds.isEmpty ? 'Список пуст' : 'Ничего не найдено',
+                          style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.grey.shade700),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          _meds.isEmpty
+                              ? 'Нажмите «Добавить», чтобы внести первое лекарство.'
+                              : 'Попробуйте изменить запрос.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey.shade600),
+                        ),
+                      ],
+                    ),
+                  )
+                : ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 90),
+                    itemCount: _filtered.length,
+                    itemBuilder: (_, i) {
+                      final m = _filtered[i];
+                      return Card(
+                        margin: const EdgeInsets.only(bottom: 12),
+                        elevation: 0,
+                        color: theme.colorScheme.surfaceContainerHighest,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16)),
+                        child: ListTile(
+                          contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16, vertical: 8),
+                          leading: CircleAvatar(
+                            backgroundColor:
+                                theme.colorScheme.primaryContainer,
+                            child: Icon(Icons.medication,
+                                color: theme.colorScheme.primary),
+                          ),
+                          title: Text(m.name,
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.bold)),
+                          subtitle: Text(
+                            '${m.dosage} · ${m.form}\nВремя: ${m.time}'
+                            '${m.note.isNotEmpty ? '\n${m.note}' : ''}',
+                          ),
+                          isThreeLine: true,
+                          trailing: IconButton(
+                            icon: const Icon(Icons.delete_outline,
+                                color: Colors.red),
+                            onPressed: () => _confirmDelete(m),
+                          ),
+                        ),
+                      );
                     },
                   ),
-                );
-              },
-            ),
+          ),
+        ],
+      ),
     );
   }
 }

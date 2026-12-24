@@ -28,46 +28,204 @@ class _TodayScreenState extends State<TodayScreen> {
     _load();
   }
 
+  IconData _formIcon(String form) {
+    switch (form) {
+      case 'Капсулы':
+        return Icons.medication_outlined;
+      case 'Сироп':
+        return Icons.local_drink_outlined;
+      case 'Капли':
+        return Icons.water_drop_outlined;
+      case 'Инъекции':
+        return Icons.vaccines_outlined;
+      case 'Витамины':
+        return Icons.bolt_outlined;
+      case 'Спрей':
+        return Icons.air_outlined;
+      default:
+        return Icons.medication;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final takenCount = _rows.where((r) => r['status'] == 'taken').length;
+    final total = _rows.length;
+    final progress = total == 0 ? 0.0 : takenCount / total;
+    final now = DateTime.now();
+    final dateStr = DateFormat('d MMMM, EEEE', 'ru').format(now);
+    final theme = Theme.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Сегодня')),
-      body: _rows.isEmpty
-          ? const Center(child: Text('Нет лекарств'))
-          : ListView.builder(
-              itemCount: _rows.length,
-              itemBuilder: (_, i) {
-                final r = _rows[i];
+      appBar: AppBar(
+        title: const Text('Сегодня'),
+        centerTitle: false,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _load,
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            // Заголовок
+            Text(
+              dateStr,
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              total == 0
+                  ? 'Добавьте первое лекарство'
+                  : 'Принято $takenCount из $total',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            if (total > 0) ...[
+              const SizedBox(height: 12),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  minHeight: 10,
+                  backgroundColor: Colors.grey.shade200,
+                  color: progress == 1.0 ? Colors.green : theme.colorScheme.primary,
+                ),
+              ),
+            ],
+            const SizedBox(height: 24),
+
+            // Пустое состояние или список
+            if (_rows.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 60),
+                child: Column(
+                  children: [
+                    Icon(Icons.medication_liquid,
+                        size: 90, color: Colors.grey.shade300),
+                    const SizedBox(height: 16),
+                    Text(
+                      'На сегодня приёмов нет',
+                      style: TextStyle(
+                          fontSize: 18, color: Colors.grey.shade600),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Перейдите на вкладку «Лекарства» и нажмите «+»',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.grey.shade500),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ..._rows.map((r) {
                 final status = r['status'] as String;
-                final icon = status == 'taken'
-                    ? Icons.check_circle
-                    : status == 'missed'
-                        ? Icons.cancel
-                        : Icons.medication;
-                final color = status == 'taken'
+                final isTaken = status == 'taken';
+                final isMissed = status == 'missed';
+                final Color color = isTaken
                     ? Colors.green
-                    : status == 'missed'
+                    : isMissed
                         ? Colors.red
                         : Colors.orange;
-                return ListTile(
-                  leading: Icon(icon, color: color),
-                  title: Text('${r['name']} — ${r['dosage']}'),
-                  subtitle: Text('Время: ${r['time']}'),
-                  trailing: status == 'pending'
-                      ? Row(mainAxisSize: MainAxisSize.min, children: [
-                          IconButton(
-                            icon: const Icon(Icons.check, color: Colors.green),
-                            onPressed: () => _mark(r['id'] as int, 'taken'),
+                final IconData icon = isTaken
+                    ? Icons.check_circle
+                    : isMissed
+                        ? Icons.cancel
+                        : _formIcon(r['form'] as String);
+
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  elevation: 0,
+                  color: theme.colorScheme.surfaceContainerHighest,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        CircleAvatar(
+                          backgroundColor: color.withOpacity(0.15),
+                          child: Icon(icon, color: color),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                r['name'] as String,
+                                style: const TextStyle(
+                                    fontSize: 16, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${r['dosage']} · ${r['form']} · ${r['time']}',
+                                style: TextStyle(
+                                    color: Colors.grey.shade700, fontSize: 13),
+                              ),
+                              if ((r['note'] as String).isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  r['note'] as String,
+                                  style: TextStyle(
+                                      color: Colors.grey.shade600,
+                                      fontSize: 12,
+                                      fontStyle: FontStyle.italic),
+                                ),
+                              ],
+                            ],
                           ),
-                          IconButton(
-                            icon: const Icon(Icons.close, color: Colors.red),
-                            onPressed: () => _mark(r['id'] as int, 'missed'),
+                        ),
+                        if (status == 'pending')
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.close, color: Colors.red),
+                                onPressed: () => _mark(r['id'] as int, 'missed'),
+                                tooltip: 'Пропустить',
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.check,
+                                    color: Colors.green),
+                                onPressed: () => _mark(r['id'] as int, 'taken'),
+                                tooltip: 'Принял',
+                              ),
+                            ],
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: color.withOpacity(0.15),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              isTaken ? 'Принято' : 'Пропущено',
+                              style: TextStyle(
+                                  color: color,
+                                  fontWeight: FontWeight.w600,
+                                  fontSize: 12),
+                            ),
                           ),
-                        ])
-                      : Text(status == 'taken' ? 'Принято' : 'Пропущено'),
+                      ],
+                    ),
+                  ),
                 );
-              },
-            ),
+              }),
+          ],
+        ),
+      ),
     );
   }
 }
