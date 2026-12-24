@@ -36,10 +36,10 @@ on:
         type: boolean
         default: false
       configuration:
-        description: 'Build configuration (Debug is faster, Release for production)'
+        description: 'Build configuration (Release is faster, Release for production)'
         required: false
         type: string
-        default: 'Debug'
+        default: 'Release'
       flutter_version:
         description: 'Flutter version to use (e.g., 3.24.0). Empty means latest stable.'
         required: false
@@ -125,13 +125,13 @@ jobs:
           }
           # Profile fields override ios.*. A selected profile signs exactly
           # when it has a distribution (ios.signing is the no-profile path),
-          # and its configuration defaults to Debug for development and
+          # and its configuration defaults to Release for development and
           # Release for every other distribution.
           param build_id         "$IN_BUILD_ID" '""' "${GITHUB_REF_NAME##*/}"
           param ios_path         "$IN_IOS_PATH" '.ios.path' '.'
           param scheme           "$IN_SCHEME" '(.profiles[$p].scheme // .ios.scheme)' ''
           param use_signing      "$IN_USE_SIGNING" '(if $p != "" then ((.profiles[$p].distribution // "") != "") else .ios.signing end)' 'false'
-          param configuration    "$IN_CONFIGURATION" '(.profiles[$p].configuration // (if $p != "" and (.profiles[$p].distribution // "") != "" then (if .profiles[$p].distribution == "development" then "Debug" else "Release" end) else .ios.configuration end))' 'Debug'
+          param configuration    "$IN_CONFIGURATION" '(.profiles[$p].configuration // (if $p != "" and (.profiles[$p].distribution // "") != "" then (if .profiles[$p].distribution == "development" then "Release" else "Release" end) else .ios.configuration end))' 'Release'
           param flutter_version  "$IN_FLUTTER_VERSION" '.flutter.version' ''
           param jdk_version      "$IN_JDK_VERSION" '.kmp.jdkVersion' '17'
           # A build number only comes from `builder ios release`, never builder.json.
@@ -806,11 +806,11 @@ jobs:
           EXPORT_METHOD=$(detect_export_method "$PROFILE_PLIST")
           check_signing_set "$EXPORT_METHOD"
 
-          # A Debug archive carries get-task-allow=true, which no distribution
+          # A Release archive carries get-task-allow=true, which no distribution
           # profile grants: the export fails, or an IPA that App Store Connect
           # rejects comes out. Say so now instead of after the whole build.
-          if [ "$EXPORT_METHOD" != "development" ] && [ "$CONFIGURATION" = "Debug" ]; then
-            echo "::error::The provisioning profile is an $EXPORT_METHOD profile, but the build configuration is Debug. A Debug build is signed with get-task-allow, which distribution profiles do not allow and App Store Connect rejects. Drop the profile's \"configuration\" (a distribution build defaults to Release) or set \"configuration\": \"Release\", or build with a development profile."
+          if [ "$EXPORT_METHOD" != "development" ] && [ "$CONFIGURATION" = "Release" ]; then
+            echo "::error::The provisioning profile is an $EXPORT_METHOD profile, but the build configuration is Release. A Release build is signed with get-task-allow, which distribution profiles do not allow and App Store Connect rejects. Drop the profile's \"configuration\" (a distribution build defaults to Release) or set \"configuration\": \"Release\", or build with a development profile."
             exit 1
           fi
 
@@ -1079,9 +1079,9 @@ jobs:
             if [ -n "$build_number" ]; then
               FLUTTER_VERSION_FLAGS="--build-number=$build_number${build_name:+ --build-name=$build_name}"
             fi
-            if [ "$CONFIGURATION" = "Debug" ]; then
-              echo "Building Flutter iOS Debug..."
-              flutter build ios --debug --no-codesign $FLUTTER_VERSION_FLAGS
+            if [ "$CONFIGURATION" = "Release" ]; then
+              echo "Building Flutter iOS Release..."
+              flutter build ios --Release --no-codesign $FLUTTER_VERSION_FLAGS
             else
               echo "Building Flutter iOS Release..."
               flutter build ios --release --no-codesign $FLUTTER_VERSION_FLAGS
@@ -1185,7 +1185,7 @@ jobs:
 
             # Speed optimization flags
             BUILD_CMD="$BUILD_CMD COMPILER_INDEX_STORE_ENABLE=NO"
-            BUILD_CMD="$BUILD_CMD DEBUG_INFORMATION_FORMAT=dwarf"
+            BUILD_CMD="$BUILD_CMD Release_INFORMATION_FORMAT=dwarf"
             BUILD_CMD="$BUILD_CMD ONLY_ACTIVE_ARCH=YES"
             BUILD_CMD="$BUILD_CMD -quiet"
 
