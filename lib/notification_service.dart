@@ -26,15 +26,10 @@ class NotificationService {
 
     await _plugin.initialize(settings);
 
-    // Запрашиваем разрешение на уведомления для iOS
     await _plugin
         .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>()
-        ?.requestPermissions(
-          alert: true,
-          badge: true,
-          sound: true,
-        );
+        ?.requestPermissions(alert: true, badge: true, sound: true);
 
     _initialized = true;
   }

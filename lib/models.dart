@@ -5,6 +5,8 @@ class Medication {
   final String form;
   final String time;
   final String note;
+  final String? startDate;
+  final String? endDate;
 
   Medication({
     this.id,
@@ -13,6 +15,8 @@ class Medication {
     required this.form,
     required this.time,
     this.note = '',
+    this.startDate,
+    this.endDate,
   });
 
   Map<String, dynamic> toMap() => {
@@ -22,6 +26,8 @@ class Medication {
         'form': form,
         'time': time,
         'note': note,
+        'startDate': startDate,
+        'endDate': endDate,
       };
 
   factory Medication.fromMap(Map<String, dynamic> m) => Medication(
@@ -31,6 +37,8 @@ class Medication {
         form: (m['form'] as String?) ?? 'Таблетки',
         time: m['time'] as String,
         note: (m['note'] as String?) ?? '',
+        startDate: m['startDate'] as String?,
+        endDate: m['endDate'] as String?,
       );
 }
 
@@ -38,7 +46,7 @@ class Intake {
   final int? id;
   final int medId;
   final String date;
-  final String status; // pending / taken / missed
+  final String status;
 
   Intake({this.id, required this.medId, required this.date, required this.status});
 

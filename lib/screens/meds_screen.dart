@@ -22,6 +22,12 @@ class _MedsScreenState extends State<MedsScreen> {
     _searchCtrl.addListener(_filter);
   }
 
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final meds = await DB.instance.getMeds();
     setState(() {
@@ -47,11 +53,13 @@ class _MedsScreenState extends State<MedsScreen> {
         content: Text('«${m.name}» будет удалено из списка и истории.'),
         actions: [
           TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: const Text('Отмена')),
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
           FilledButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: const Text('Удалить')),
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Удалить'),
+          ),
         ],
       ),
     );
@@ -69,8 +77,10 @@ class _MedsScreenState extends State<MedsScreen> {
       appBar: AppBar(title: const Text('Мои лекарства')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () async {
-          await Navigator.push(context,
-              MaterialPageRoute(builder: (_) => const AddMedScreen()));
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const AddMedScreen()),
+          );
           _load();
         },
         icon: const Icon(Icons.add),
@@ -101,15 +111,19 @@ class _MedsScreenState extends State<MedsScreen> {
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.inventory_2_outlined,
-                            size: 90, color: Colors.grey.shade300),
+                        Icon(
+                          Icons.inventory_2_outlined,
+                          size: 90,
+                          color: Colors.grey.shade300,
+                        ),
                         const SizedBox(height: 16),
                         Text(
                           _meds.isEmpty ? 'Список пуст' : 'Ничего не найдено',
                           style: TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey.shade700),
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.grey.shade700,
+                          ),
                         ),
                         const SizedBox(height: 8),
                         Text(
@@ -132,28 +146,56 @@ class _MedsScreenState extends State<MedsScreen> {
                         elevation: 0,
                         color: theme.colorScheme.surfaceContainerHighest,
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16)),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
                         child: ListTile(
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 16, vertical: 8),
+                            horizontal: 16,
+                            vertical: 8,
+                          ),
                           leading: CircleAvatar(
                             backgroundColor:
                                 theme.colorScheme.primaryContainer,
-                            child: Icon(Icons.medication,
-                                color: theme.colorScheme.primary),
+                            child: Icon(
+                              Icons.medication,
+                              color: theme.colorScheme.primary,
+                            ),
                           ),
-                          title: Text(m.name,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.bold)),
+                          title: Text(
+                            m.name,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
                           subtitle: Text(
                             '${m.dosage} · ${m.form}\nВремя: ${m.time}'
                             '${m.note.isNotEmpty ? '\n${m.note}' : ''}',
                           ),
                           isThreeLine: true,
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline,
-                                color: Colors.red),
-                            onPressed: () => _confirmDelete(m),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit_outlined,
+                                  color: Colors.teal,
+                                ),
+                                onPressed: () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => AddMedScreen(editMed: m),
+                                    ),
+                                  );
+                                  _load();
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () => _confirmDelete(m),
+                              ),
+                            ],
                           ),
                         ),
                       );

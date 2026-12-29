@@ -16,7 +16,7 @@ class DB {
     final path = join(await getDatabasesPath(), 'meds.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: (d, v) async {
         await d.execute('''
           CREATE TABLE medications(
@@ -25,7 +25,9 @@ class DB {
             dosage TEXT NOT NULL,
             form TEXT NOT NULL,
             time TEXT NOT NULL,
-            note TEXT NOT NULL
+            note TEXT NOT NULL DEFAULT '',
+            startDate TEXT,
+            endDate TEXT
           )
         ''');
         await d.execute('''
@@ -44,6 +46,10 @@ class DB {
           await d.execute(
               "ALTER TABLE medications ADD COLUMN note TEXT NOT NULL DEFAULT ''");
         }
+        if (oldV < 3) {
+          await d.execute('ALTER TABLE medications ADD COLUMN startDate TEXT');
+          await d.execute('ALTER TABLE medications ADD COLUMN endDate TEXT');
+        }
       },
     );
   }
@@ -51,6 +57,12 @@ class DB {
   Future<int> addMed(Medication m) async {
     final d = await db;
     return d.insert('medications', m.toMap()..remove('id'));
+  }
+
+  Future<int> updateMed(Medication m) async {
+    final d = await db;
+    return d.update('medications', m.toMap(),
+        where: 'id=?', whereArgs: [m.id]);
   }
 
   Future<List<Medication>> getMeds() async {
@@ -78,11 +90,25 @@ class DB {
               ..remove('id'));
       }
     }
-    return d.rawQuery('''
+
+    final nowStr =
+        '${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}';
+
+    final rows = await d.rawQuery('''
       SELECT i.id, i.status, m.name, m.dosage, m.form, m.time, m.note
       FROM intakes i JOIN medications m ON m.id = i.medId
       WHERE i.date = ? ORDER BY m.time
     ''', [date]);
+
+    for (final r in rows) {
+      if (r['status'] == 'pending' &&
+          (r['time'] as String).compareTo(nowStr) < 0) {
+        await d.update('intakes', {'status': 'missed'},
+            where: 'id=?', whereArgs: [r['id']]);
+        r['status'] = 'missed';
+      }
+    }
+    return rows;
   }
 
   Future<void> mark(int intakeId, String status) async {
@@ -91,7 +117,6 @@ class DB {
         where: 'id=?', whereArgs: [intakeId]);
   }
 
-  /// Статистика за всё время
   Future<Map<String, int>> getStats() async {
     final d = await db;
     final rows = await d.rawQuery('''
@@ -111,5 +136,15 @@ class DB {
       'pending': pending,
       'total': taken + missed + pending,
     };
+  }
+
+  Future<List<Map<String, dynamic>>> getHistory() async {
+    final d = await db;
+    return d.rawQuery('''
+      SELECT i.id, i.status, i.date, m.name, m.dosage, m.form, m.time
+      FROM intakes i JOIN medications m ON m.id = i.medId
+      ORDER BY i.date DESC, m.time DESC
+      LIMIT 100
+    ''');
   }
 }

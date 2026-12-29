@@ -4,6 +4,7 @@ import 'notification_service.dart';
 import 'screens/today_screen.dart';
 import 'screens/meds_screen.dart';
 import 'screens/stats_screen.dart';
+import 'screens/history_screen.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -48,7 +49,12 @@ class Root extends StatefulWidget {
 
 class _RootState extends State<Root> {
   int _idx = 0;
-  final _pages = const [TodayScreen(), MedsScreen(), StatsScreen()];
+  final _pages = const [
+    TodayScreen(),
+    MedsScreen(),
+    StatsScreen(),
+    HistoryScreen(),
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -60,9 +66,17 @@ class _RootState extends State<Root> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today), label: 'Сегодня'),
           NavigationDestination(
-              icon: Icon(Icons.medication), label: 'Лекарства'),
+            icon: Icon(Icons.medication),
+            label: 'Лекарства',
+          ),
           NavigationDestination(
-              icon: Icon(Icons.bar_chart), label: 'Статистика'),
+            icon: Icon(Icons.bar_chart),
+            label: 'Статистика',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history),
+            label: 'История',
+          ),
         ],
       ),
     );
