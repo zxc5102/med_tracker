@@ -66,17 +66,11 @@ class _RootState extends State<Root> {
         destinations: const [
           NavigationDestination(icon: Icon(Icons.today), label: 'Сегодня'),
           NavigationDestination(
-            icon: Icon(Icons.medication),
-            label: 'Лекарства',
-          ),
+              icon: Icon(Icons.medication), label: 'Лекарства'),
           NavigationDestination(
-            icon: Icon(Icons.bar_chart),
-            label: 'Статистика',
-          ),
+              icon: Icon(Icons.bar_chart), label: 'Статистика'),
           NavigationDestination(
-            icon: Icon(Icons.history),
-            label: 'История',
-          ),
+              icon: Icon(Icons.history), label: 'История'),
         ],
       ),
     );
