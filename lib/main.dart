@@ -1,10 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'notification_service.dart';
 import 'screens/today_screen.dart';
 import 'screens/meds_screen.dart';
 import 'screens/stats_screen.dart';
 
-void main() => runApp(const MedApp());
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
+  runApp(const MedApp());
+}
 
 class MedApp extends StatelessWidget {
   const MedApp({super.key});

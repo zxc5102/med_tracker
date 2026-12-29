@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "target": "ES2019",
+    "module": "ES2020",
+    "moduleResolution": "Node",
+    "lib": ["ES2019"],
+    "strict": true,
+    "outDir": "dist",
+    "types": ["@figma/plugin-typings"]
+  },
+  "include": ["src/code.ts"]
+}

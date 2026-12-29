@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../db.dart';
 import '../models.dart';
+import '../notification_service.dart';
 
 class AddMedScreen extends StatefulWidget {
   const AddMedScreen({super.key});
@@ -34,13 +35,19 @@ class _AddMedScreenState extends State<AddMedScreen> {
     }
     final t = '${_time.hour.toString().padLeft(2, '0')}:'
         '${_time.minute.toString().padLeft(2, '0')}';
-    await DB.instance.addMed(Medication(
+    final id = await DB.instance.addMed(Medication(
       name: _name.text.trim(),
       dosage: _dosage.text.trim(),
       form: _form,
       time: t,
       note: _note.text.trim(),
     ));
+    await NotificationService.instance.scheduleDaily(
+      id,
+      'Пора принять лекарство',
+      '${_name.text.trim()} — ${_dosage.text.trim()}',
+      t,
+    );
     if (mounted) Navigator.pop(context);
   }
 

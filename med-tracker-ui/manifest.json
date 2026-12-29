@@ -1,0 +1,11 @@
+{
+  "name": "Med Tracker UI Prototype",
+  "id": "med-tracker-ui-prototype",
+  "api": "1.0.0",
+  "main": "dist/code.js",
+  "editorType": ["figma"],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": ["none"]
+  }
+}

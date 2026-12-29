@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../db.dart';
 import '../models.dart';
+import '../notification_service.dart';
 import 'add_med_screen.dart';
 
 class MedsScreen extends StatefulWidget {
@@ -55,6 +56,7 @@ class _MedsScreenState extends State<MedsScreen> {
       ),
     );
     if (ok == true) {
+      await NotificationService.instance.cancel(m.id!);
       await DB.instance.deleteMed(m.id!);
       _load();
     }
