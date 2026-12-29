@@ -80,6 +80,7 @@ class DB {
   Future<List<Map<String, dynamic>>> getToday(String date) async {
     final d = await db;
     final meds = await getMeds();
+
     for (final m in meds) {
       final exists = await d.query('intakes',
           where: 'medId=? AND date=?', whereArgs: [m.id, date]);
@@ -91,9 +92,7 @@ class DB {
       }
     }
 
-    final nowStr =
-        '${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}';
-
+    final now = DateTime.now();
     final rows = await d.rawQuery('''
       SELECT i.id, i.status, m.name, m.dosage, m.form, m.time, m.note
       FROM intakes i JOIN medications m ON m.id = i.medId
@@ -101,11 +100,21 @@ class DB {
     ''', [date]);
 
     for (final r in rows) {
-      if (r['status'] == 'pending' &&
-          (r['time'] as String).compareTo(nowStr) < 0) {
-        await d.update('intakes', {'status': 'missed'},
-            where: 'id=?', whereArgs: [r['id']]);
-        r['status'] = 'missed';
+      if (r['status'] == 'pending') {
+        final timeStr = r['time'] as String;
+        final parts = timeStr.split(':');
+        final intakeTime = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          int.parse(parts[0]),
+          int.parse(parts[1]),
+        );
+        if (now.difference(intakeTime).inMinutes > 30) {
+          await d.update('intakes', {'status': 'missed'},
+              where: 'id=?', whereArgs: [r['id']]);
+          r['status'] = 'missed';
+        }
       }
     }
     return rows;
