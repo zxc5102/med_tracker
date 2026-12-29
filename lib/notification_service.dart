@@ -14,29 +14,32 @@ class NotificationService {
     if (_initialized) return;
 
     tz_data.initializeTimeZones();
-    tz.setLocalLocation(tz.getLocation(DateTime.now().timeZoneName));
+    tz.setLocalLocation(tz.UTC);
 
     const android = AndroidInitializationSettings('@mipmap/ic_launcher');
     const ios = DarwinInitializationSettings(
-      requestAlertPermission: true,
-      requestBadgePermission: true,
-      requestSoundPermission: true,
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
     );
     const settings = InitializationSettings(android: android, iOS: ios);
 
     await _plugin.initialize(settings);
 
+    _initialized = true;
+  }
+
+  Future<void> requestPermissions() async {
     await _plugin
         .resolvePlatformSpecificImplementation<
             IOSFlutterLocalNotificationsPlugin>()
         ?.requestPermissions(alert: true, badge: true, sound: true);
-
-    _initialized = true;
   }
 
   Future<void> scheduleDaily(
       int id, String title, String body, String time) async {
     await init();
+    await requestPermissions();
 
     final parts = time.split(':');
     final hour = int.parse(parts[0]);

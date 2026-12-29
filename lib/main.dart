@@ -6,9 +6,9 @@ import 'screens/meds_screen.dart';
 import 'screens/stats_screen.dart';
 import 'screens/history_screen.dart';
 
-void main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await NotificationService.instance.init();
+  NotificationService.instance.init();
   runApp(const MedApp());
 }
 
